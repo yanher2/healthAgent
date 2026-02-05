@@ -1,0 +1,146 @@
+# Spring Boot 应用配置
+spring:
+  application:
+    name: LangChain4j Spring Boot Example
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  # 腾讯混元模型配置（使用OpenAI兼容接口）
+  ai:
+    hunyuan:
+      secret-id: 你的-secret-id
+      secret-key: 你的-secret-key
+      embedding:
+        options:
+          model: hunyuan-embedding
+          dimensions: 1024
+
+# 服务器端口
+server:
+  port: 8082
+
+# 腾讯云 API 配置
+tencent:
+  cloud:
+    api-key: sk-QsC9V81gLmFjqYaFeqb9ALNIYZOPasBtJnifWV7leVrXZFfx
+    base-url: https://api.hunyuan.cloud.tencent.com/v1
+    model-name: hunyuan-pro
+
+# ====================================
+# LangChain4j 配置（用于 @AiService）
+# ====================================
+#langchain4j:
+#  open-ai:
+#    chat-model:
+#      api-key: ${tencent.cloud.api-key}
+#      base-url: ${tencent.cloud.base-url}
+#      model-name: ${tencent.cloud.model-name}
+#      temperature: 0.2
+#      max-tokens: 2000
+#    streaming-chat-model:
+#      api-key: ${tencent.cloud.api-key}
+#      base-url: ${tencent.cloud.base-url}
+#      model-name: ${tencent.cloud.model-name}
+#      temperature: 0.2
+#      max-tokens: 2000
+
+# ====================================
+# 日志配置
+# ====================================
+logging:
+  level:
+    dev.langchain4j: DEBUG
+    org.springframework.web.reactive: INFO
+
+# ====================================
+# Actuator 监控配置
+# ====================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  tracing:
+    sampling:
+      probability: 1
+    enabled: false
+  metrics:
+    export:
+      zipkin:
+        enabled: false
+
+# ====================================
+# RAG (检索增强生成) 配置
+# ====================================
+vector:
+  store:
+    type: inmemory  # 向量存储类型: inmemory (本地内存) | milvus (生产环境)
+
+rag:
+  upload:
+    dir: D:\workspace\upload
+  max:
+    segment:
+      length: 500
+    overlap:
+      length: 50
+    results: 50
+  search:
+    max:
+      results: 20
+    keyword:
+      boost: 0.05
+    rerank:
+      prompt: |
+        你是一个专业的技术文档检索排序器（Reranker）。
+        
+        【任务】
+        根据"用户查询"，对"候选文档"按相关性从高到低排序。
+        
+        【用户查询】
+        %s
+        
+        【排序标准】
+        1. 是否直接讨论查询中的核心概念（如命令名、API 名、函数名）
+        2. 是否提供明确的使用说明、参数解释或示例
+        3. 按时间倒序排序
+        4. 仅泛泛提及或间接相关的内容应排在后面
+        
+        【候选文档】
+        %s
+        
+        【输出要求】
+        - 只返回排序后的编号
+        - 编号使用英文逗号分隔
+        - 不要解释，不要输出任何多余文字
+        - 示例输出格式：3,0,1,2
+        
+        现在开始输出：
+  # 相似度下限阈值（低于这个相似度的向量结果，直接丢弃）
+  min:
+    score: 0.6
+
+# ====================================
+# Milvus配置 (仅在vector.store.type=milvus时生效)
+# ====================================
+milvus:
+  host: localhost
+  port: 19530
+  collection-name: knowledge_base
+  dimension: 512
+  token:
+  database-name: default
+
+# ====================================
+# Tesseract OCR配置
+# ====================================
+# tessdata目录路径 (需要下载中文语言包)
+# Windows: C:\Program Files\Tesseract-OCR\tessdata
+# Linux: /usr/share/tesseract-ocr/4.00/tessdata
+# macOS: /usr/local/share/tessdata
+tesseract:
+  data:
+    path: D:/ocr/tessdata
+  language: chi_sim+eng

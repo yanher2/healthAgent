@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent - 带记忆的聊天助手</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 1000px;
+            height: 90vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 280px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #495057;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 10px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .info-box {
+            background: #e9ecef;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 10px;
+        }
+
+        /* 主聊天区域 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        .header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #e9ecef;
+            background: #f8f9fa;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 30px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .avatar.ai {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .avatar.user {
+            background: #28a745;
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .message.ai .message-content {
+            background: #f8f9fa;
+            color: #495057;
+            border-top-left-radius: 0;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-top-right-radius: 0;
+        }
+
+        .input-area {
+            padding: 20px 30px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper textarea {
+            flex: 1;
+            margin-bottom: 0;
+            min-height: 50px;
+        }
+
+        .send-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #6c757d;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            padding: 60px 20px;
+        }
+
+        .empty-state .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: #e9ecef;
+            color: #6c757d;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #6c757d;
+        }
+
+        .status-dot.connected {
+            background: #28a745;
+        }
+
+        .status-dot.streaming {
+            background: #ffc107;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <h2>🤖 智能体设定</h2>
+
+            <div v-if="sessionId" class="info-box">
+                <div style="margin-bottom: 8px;"><strong>会话 ID:</strong></div>
+                <div style="word-break: break-all; color: #495057;">
+                    {{ sessionId }}
+                </div>
+            </div>
+
+            <textarea
+                    v-model="background"
+                    placeholder="设置智能体设定...&#10;例如：你是一个专业的编程助手，擅长解答技术问题"
+            ></textarea>
+
+            <button class="btn btn-primary" @click="updateBackground" :disabled="!sessionId">
+                🔄 更新智能体设定
+            </button>
+
+            <div class="info-box">
+                <div><strong>消息数量:</strong> {{ messageCount }}</div>
+            </div>
+        </div>
+
+        <!-- 主聊天区域 -->
+        <div class="chat-area">
+            <div class="header">
+                <h1>AI Chat Assistant</h1>
+                <div class="subtitle">
+                        <span class="connection-status">
+                            <span :class="['status-dot', { connected: connectionState === '已连接', streaming: isStreaming }]"></span>
+                            {{ connectionState }}
+                        </span>
+                </div>
+            </div>
+
+            <div class="messages-container" ref="messagesContainer">
+                <div v-if="!sessionId" class="empty-state">
+                    <div class="icon">💬</div>
+                    <h3>正在创建会话...</h3>
+                    <p>请稍候</p>
+                </div>
+
+                <div v-else>
+                    <div v-if="error" class="error-message">
+                        ⚠️ {{ error }}
+                    </div>
+
+                    <div
+                            v-for="(msg, index) in messages"
+                            :key="index"
+                            :class="['message', msg.role]"
+                    >
+                        <div :class="['avatar', msg.role]">
+                            {{ msg.role === 'ai' ? '🤖' : '👤' }}
+                        </div>
+                        <div class="message-content">{{ msg.content }}</div>
+                    </div>
+
+                    <div v-if="isStreaming" class="message ai">
+                        <div class="avatar ai">🤖</div>
+                        <div class="message-content">
+                            <div class="typing-indicator">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                        <textarea
+                                v-model="inputMessage"
+                                placeholder="输入消息... (Enter 发送)"
+                                @keydown.enter.exact="handleEnter"
+                                :disabled="isStreaming || !sessionId"
+                                ref="textarea"
+                        ></textarea>
+                    <button
+                            class="send-btn"
+                            @click="sendMessage"
+                            :disabled="isStreaming || !inputMessage.trim() || !sessionId"
+                    >
+                        发送
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, nextTick, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const sessionId = ref('');
+            const messages = ref([]);
+            const inputMessage = ref('');
+            const background = ref('你是一个友好的AI助手，乐于助人。');
+            const isStreaming = ref(false);
+            const error = ref(null);
+            const connectionState = ref('就绪');
+            const messageCount = ref(0);
+            const eventSource = ref(null);
+            const messagesContainer = ref(null);
+            const textarea = ref(null);
+
+            // 创建新会话
+            const createNewSession = async () => {
+                try {
+                    const response = await fetch('/memory-chat/session', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ background: background.value })
+                    });
+
+                    const data = await response.json();
+                    sessionId.value = data.sessionId;
+                    messages.value = [];
+                    error.value = null;
+                    messageCount.value = 0;
+                    connectionState.value = '已连接';
+
+                    console.log('会话创建成功:', data);
+                } catch (e) {
+                    error.value = '创建会话失败: ' + e.message;
+                    console.error('创建会话失败:', e);
+                }
+            };
+
+            // 更新智能体设定
+            const updateBackground = async () => {
+                try {
+                    const response = await fetch(`/memory-chat/session/${sessionId.value}/background`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ background: background.value })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('更新失败');
+                    }
+
+                    error.value = null;
+                    alert('智能体设定更新成功！');
+                } catch (e) {
+                    error.value = '更新智能体设定失败: ' + e.message;
+                    console.error('更新智能体设定失败:', e);
+                }
+            };
+
+            // 加载记忆
+            const loadMemory = async () => {
+                try {
+                    const response = await fetch(`/memory-chat/session/${sessionId.value}/memory`);
+                    const data = await response.json();
+
+                    // 转换消息格式
+                    messages.value = data.messages.map(msg => {
+                        if (msg.type === 'USER') {
+                            return { role: 'user', content: msg.text };
+                        } else if (msg.type === 'AI') {
+                            return { role: 'ai', content: msg.text };
+                        } else if (msg.type === 'SYSTEM') {
+                            return { role: 'system', content: msg.text };
+                        }
+                        return null;
+                    }).filter(Boolean);
+
+                    messageCount.value = data.messageCount;
+                } catch (e) {
+                    console.error('加载记忆失败:', e);
+                }
+            };
+
+            // 发送消息（流式）
+            const sendMessage = async () => {
+if (!inputMessage.value.trim() || isStreaming.value || !sessionId.value) return;
+
+const userMessage = inputMessage.value;
+inputMessage.value = '';
+error.value = null;
+isStreaming.value = true;
+connectionState.value = '生成中...';
+
+// 先显示用户消息
+messages.value.push({ role: 'user', content: userMessage });
+messageCount.value++;
+scrollToBottom();
+
+let aiResponse = '';
+messages.value.push({ role: 'ai', content: '' });
+
+try {
+    const response = await fetch(
+        `/memory-chat/session/${sessionId.value}/chat/stream`,
+        {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'text/event-stream'
+            },
+            body: JSON.stringify({
+                message: userMessage
+            })
+        }
+    );
+
+    if (!response.ok || !response.body) {
+        throw new Error('流式连接失败');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+
+        // SSE 解析（按行）
+        chunk.split('\n').forEach(line => {
+            if (line.startsWith('data:')) {
+                const data = line.replace('data:', '').trim();
+                if (!data || data === '[DONE]') return;
+
+                aiResponse += data;
+                messages.value[messages.value.length - 1].content = aiResponse;
+                scrollToBottom();
+            }
+        });
+    }
+
+    connectionState.value = '已连接';
+    messageCount.value++;
+
+} catch (e) {
+    console.error(e);
+    error.value = '流式请求失败，请重试';
+} finally {
+    isStreaming.value = false;
+}
+};
+
+
+            const closeEventSource = () => {
+                if (eventSource.value) {
+                    eventSource.value.close();
+                    eventSource.value = null;
+                }
+                isStreaming.value = false;
+            };
+
+            const handleEnter = (event) => {
+                if (event.shiftKey) return;
+                sendMessage();
+            };
+
+            const scrollToBottom = async () => {
+                await nextTick();
+                if (messagesContainer.value) {
+                    messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight;
+                }
+            };
+
+            // 页面卸载时关闭连接
+            onMounted(() => {
+                // 页面加载时自动创建会话
+                createNewSession();
+
+                window.addEventListener('beforeunload', () => {
+                    closeEventSource();
+                });
+            });
+
+            return {
+                sessionId,
+                messages,
+                inputMessage,
+                background,
+                isStreaming,
+                error,
+                connectionState,
+                messageCount,
+                messagesContainer,
+                textarea,
+                createNewSession,
+                updateBackground,
+                sendMessage,
+                handleEnter
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

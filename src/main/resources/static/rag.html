@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能知识库问答系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .upload-area:hover {
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            background: #e8f0fe;
+            border-color: #4285f4;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .file-list {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .file-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.ai {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.ai .message-bubble {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: #e8f0fe;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #1a73e8;
+        }
+
+        .session-id {
+            font-family: monospace;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 200px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>📚 智能知识库问答系统</h1>
+                <p>上传文档，基于RAG技术进行智能问答</p>
+            </div>
+
+            <div class="content">
+                <!-- 左侧：文档上传面板 -->
+                <div class="panel">
+                    <h2>📁 文档管理</h2>
+
+                    <div class="upload-area"
+                         @click="triggerFileInput"
+                         @dragover.prevent="handleDragOver"
+                         @dragleave.prevent="handleDragLeave"
+                         @drop.prevent="handleDrop"
+                         :class="{ dragover: isDragOver }">
+                        <div class="upload-icon">📤</div>
+                        <p>点击或拖拽文件到此处上传</p>
+                        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+                            支持格式: TXT, PDF, DOCX, XLSX, JPG, PNG
+                        </p>
+                    </div>
+
+                    <input type="file"
+                           ref="fileInput"
+                           class="hidden-input"
+                           @change="handleFileSelect"
+                           multiple
+                           accept=".txt,.pdf,.docx,.xlsx,.jpg,.jpeg,.png">
+
+                    <div class="file-list" v-if="files.length > 0">
+                        <div v-for="file in files" :key="file.name" class="file-item">
+                            <span class="file-name">{{ file.name }}</span>
+                            <span class="file-status"
+                                  :class="{
+                                      'status-success': file.status === 'success',
+                                      'status-error': file.status === 'error',
+                                      'status-pending': file.status === 'pending'
+                                  }">
+                                {{ file.statusText }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px; display: flex; gap: 10px;">
+                        <button class="btn btn-secondary" @click="clearStore" style="flex: 1;">
+                            🗑️ 清空知识库
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右侧：问答面板 -->
+                <div class="panel">
+                    <h2>💬 智能问答</h2>
+
+                    <div v-if="sessionId" class="session-info">
+                        <div>
+                            <span>会话ID: </span>
+                            <span class="session-id" :title="sessionId">{{ sessionId }}</span>
+                        </div>
+                        <button class="btn btn-secondary btn-small" @click="clearSession">
+                            清空会话
+                        </button>
+                    </div>
+
+                    <div class="chat-area">
+                        <div class="messages" ref="messagesContainer">
+                            <div v-if="messages.length === 0" class="empty-state">
+                                上传文档后，开始提问吧！
+                            </div>
+
+                            <div v-for="(msg, index) in messages" :key="index" class="message" :class="msg.role">
+                                <div class="message-bubble">
+                                    {{ msg.content }}
+                                </div>
+                            </div>
+
+                            <div v-if="isThinking" class="message ai">
+                                <div class="message-bubble">
+                                    <span class="loading"></span> 思考中...
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-area">
+                            <input v-model="userMessage"
+                                   @keypress.enter="askQuestion"
+                                   placeholder="请输入您的问题..."
+                                   :disabled="isThinking">
+                            <button class="btn btn-primary" @click="askQuestion" :disabled="isThinking">
+                                发送
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="status-bar">
+                <span>文档数量: {{ files.filter(f => f.status === 'success').length }}</span>
+                <span>{{ storeStatus }}</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, nextTick, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                const fileInput = ref(null);
+                const messagesContainer = ref(null);
+                const userMessage = ref('');
+                const files = ref([]);
+                const messages = ref([]);
+                const isThinking = ref(false);
+                const isDragOver = ref(false);
+                const storeStatus = ref('就绪');
+                const sessionId = ref(localStorage.getItem('rag_session_id') || '');
+
+                const triggerFileInput = () => {
+                    fileInput.value.click();
+                };
+
+                const handleDragOver = (e) => {
+                    isDragOver.value = true;
+                };
+
+                const handleDragLeave = () => {
+                    isDragOver.value = false;
+                };
+
+                const handleDrop = (e) => {
+                    isDragOver.value = false;
+                    uploadFiles(Array.from(e.dataTransfer.files));
+                };
+
+                const handleFileSelect = (e) => {
+                    uploadFiles(Array.from(e.target.files));
+                    e.target.value = '';
+                };
+
+                const uploadFiles = async (fileList) => {
+                    for (const file of fileList) {
+                        const fileData = reactive({
+                            name: file.name,
+                            status: 'pending',
+                            statusText: '上传中...'
+                        });
+                        files.value.push(fileData);
+
+                        const formData = new FormData();
+                        formData.append('file', file);
+
+                        try {
+                            const response = await fetch('/memory-chat/rag/upload', {
+                                method: 'POST',
+                                body: formData
+                            });
+                            const result = await response.json();
+
+                            if (result.success) {
+                                fileData.status = 'success';
+                                fileData.statusText = '✓ 成功';
+                            } else {
+                                fileData.status = 'error';
+                                fileData.statusText = '✗ ' + result.message;
+                            }
+                        } catch (error) {
+                            fileData.status = 'error';
+                            fileData.statusText = '✗ 上传失败';
+                            console.error('Upload error:', error);
+                        }
+                    }
+
+                    await updateStoreStatus();
+                };
+
+                const askQuestion = async () => {
+                    if (!userMessage.value.trim() || isThinking.value) return;
+
+                    // 如果没有sessionId，生成一个新的
+                    if (!sessionId.value) {
+                        sessionId.value = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                        localStorage.setItem('rag_session_id', sessionId.value);
+                        console.log('创建新会话:', sessionId.value);
+                    }
+
+                    const question = userMessage.value.trim();
+                    messages.value.push({
+                        role: 'user',
+                        content: question
+                    });
+
+                    userMessage.value = '';
+                    isThinking.value = true;
+
+                    // 添加AI消息占位符
+                    const aiMessageIndex = messages.value.push({
+                        role: 'ai',
+                        content: ''
+                    }) - 1;
+
+                    scrollToBottom();
+
+                    try {
+                        const response = await fetch('/memory-chat/rag/ask/stream', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ question, sessionId: sessionId.value })
+                        });
+
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder('utf-8');
+                        let buffer = '';
+
+                        while (true) {
+                            const { value, done } = await reader.read();
+                            if (done) break;
+
+                            // 累加数据块
+                            buffer += decoder.decode(value, { stream: true });
+                            
+                            // 按照SSE格式的空行(\n\n)分割消息
+                            const events = buffer.split('\n\n');
+                            
+                            // 保留最后一个可能不完整的事件
+                            buffer = events.pop() || '';
+
+                            // 处理完整的事件
+                            events.forEach(event => {
+                                if (!event.trim()) return;
+                                
+                                const lines = event.split('\n');
+                                let eventType = '';
+                                let eventData = '';
+
+                                lines.forEach(line => {
+                                    if (line.startsWith('event:')) {
+                                        eventType = line.replace('event:', '').trim();
+                                    } else if (line.startsWith('data:')) {
+                                        eventData = line.replace('data:', '').trim();
+                                    }
+                                });
+
+                                // 只处理message类型的事件，且数据不为空或[DONE]
+                                if (eventType === 'message' && eventData && eventData !== '[DONE]') {
+                                    messages.value[aiMessageIndex].content += eventData;
+                                    scrollToBottom();
+                                }
+                            });
+                        }
+                        
+                        // 处理缓冲区中剩余的数据
+                        if (buffer.trim()) {
+                            const lines = buffer.split('\n');
+                            lines.forEach(line => {
+                                if (line.startsWith('data:')) {
+                                    const data = line.replace('data:', '').trim();
+                                    if (data && data !== '[DONE]') {
+                                        messages.value[aiMessageIndex].content += data;
+                                        scrollToBottom();
+                                    }
+                                }
+                            });
+                        }
+
+                    } catch (error) {
+                        messages.value[aiMessageIndex].content = '抱歉，处理您的请求时出错：' + error.message;
+                        console.error('Ask error:', error);
+                    }
+
+                    isThinking.value = false;
+                };
+
+                const clearStore = async () => {
+                    if (!confirm('确定要清空所有知识库数据吗？')) return;
+
+                    try {
+                        await fetch('/memory-chat/rag/clear', { method: 'POST' });
+                        files.value = [];
+                        messages.value = [];
+                        await updateStoreStatus();
+                    } catch (error) {
+                        console.error('Clear error:', error);
+                    }
+                };
+
+                const clearSession = async () => {
+                    if (!confirm('确定要清空当前会话的历史记录吗？')) return;
+
+                    try {
+                        await fetch('/memory-chat/session/' + encodeURIComponent(sessionId.value) + '/memory', {
+                            method: 'DELETE'
+                        });
+                        messages.value = [];
+                    } catch (error) {
+                        console.error('Clear session error:', error);
+                    }
+                };
+
+                const updateStoreStatus = async () => {
+                    try {
+                        const response = await fetch('/memory-chat/rag/status');
+                        const status = await response.json();
+                        storeStatus.value = status.status;
+                    } catch (error) {
+                        console.error('Status error:', error);
+                    }
+                };
+
+                const scrollToBottom = async () => {
+                    await nextTick();
+                    if (messagesContainer.value) {
+                        messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight;
+                    }
+                };
+
+                onMounted(() => {
+                    updateStoreStatus();
+                });
+
+                return {
+                    fileInput,
+                    messagesContainer,
+                    userMessage,
+                    files,
+                    messages,
+                    isThinking,
+                    isDragOver,
+                    storeStatus,
+                    triggerFileInput,
+                    handleDragOver,
+                    handleDragLeave,
+                    handleDrop,
+                    handleFileSelect,
+                    askQuestion,
+                    clearStore,
+                    clearSession,
+                    sessionId
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

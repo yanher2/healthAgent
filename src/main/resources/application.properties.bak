@@ -1,0 +1,106 @@
+spring.application.name=LangChain4j Spring Boot Example
+server.port=8082
+
+
+
+spring.servlet.multipart.max-file-size=50MB
+spring.servlet.multipart.max-request-size=50MB
+
+# 腾讯混元模型配置（使用OpenAI兼容接口）
+tencent.cloud.api-key=sk-QsC9V81gLmFjqYaFeqb9ALNIYZOPasBtJnifWV7leVrXZFfx
+tencent.cloud.base-url=https://api.hunyuan.cloud.tencent.com/v1
+tencent.cloud.model-name=hunyuan-pro
+
+
+
+# ✅ 添加 LangChain4j 配置（用于 @AiService）
+#langchain4j.open-ai.chat-model.api-key=${tencent.cloud.api-key}
+#langchain4j.open-ai.chat-model.base-url=${tencent.cloud.base-url}
+#langchain4j.open-ai.chat-model.model-name=${tencent.cloud.model-name}
+#langchain4j.open-ai.chat-model.temperature=0.2
+#langchain4j.open-ai.chat-model.max-tokens=2000
+
+# 流式模型配置
+#langchain4j.open-ai.streaming-chat-model.api-key=${tencent.cloud.api-key}
+#langchain4j.open-ai.streaming-chat-model.base-url=${tencent.cloud.base-url}
+#langchain4j.open-ai.streaming-chat-model.model-name=${tencent.cloud.model-name}
+#langchain4j.open-ai.streaming-chat-model.temperature=0.2
+#langchain4j.open-ai.streaming-chat-model.max-tokens=2000
+
+logging.level.dev.langchain4j=DEBUG
+logging.level.org.springframework.web.reactive=INFO
+
+management.endpoints.web.exposure.include=*
+management.tracing.sampling.probability=1
+# 禁用追踪
+management.tracing.enabled=false
+management.metrics.export.zipkin.enabled=false
+
+# ====================================
+# RAG (检索增强生成) 配置
+# ====================================
+
+# 向量存储类型: inmemory (本地内存) | milvus (生产环境)
+vector.store.type=inmemory
+
+# RAG文档处理配置
+rag.upload.dir=D:\\workspace\\upload
+rag.max.segment.length=500
+rag.max.overlap.length=50
+rag.max.results=200
+rag.search.max.results=10
+# “相似度下限阈值” 低于这个相似度的向量结果，直接丢弃
+rag.min.score=0.6   
+rag.search.keyword.boost=0.05
+
+rag.search.rerank.prompt=你是一个专业的技术文档检索排序器（Reranker）。\
+\n\
+\n【任务】\
+\n根据“用户查询”，对“候选文档”按相关性从高到低排序。\
+\n\
+\n【用户查询】\
+\n%s\
+\n\
+\n【排序标准】\
+\n1. 是否直接讨论查询中的核心概念（如命令名、API 名、函数名）\
+\n2. 是否提供明确的使用说明、参数解释或示例\
+\n3. 按时间倒序排序\
+\n4. 仅泛泛提及或间接相关的内容应排在后面\
+\n\
+\n【候选文档】\
+\n%s\
+\n\
+\n【输出要求】\
+\n- 只返回排序后的编号\
+\n- 编号使用英文逗号分隔\
+\n- 不要解释，不要输出任何多余文字\
+\n- 示例输出格式：3,0,1,2\
+\n\
+\n现在开始输出：
+
+
+spring.ai.hunyuan.secret-id=你的-secret-id
+spring.ai.hunyuan.secret-key=你的-secret-key
+
+spring.ai.hunyuan.embedding.options.model=hunyuan-embedding
+spring.ai.hunyuan.embedding.options.dimensions=1024
+
+# ====================================
+# Milvus配置 (仅在vector.store.type=milvus时生效)
+# ====================================
+milvus.host=localhost
+milvus.port=19530
+milvus.collection-name=knowledge_base
+milvus.dimension=512
+milvus.token=
+milvus.database-name=default
+
+# ====================================
+# Tesseract OCR配置
+# ====================================
+# tessdata目录路径 (需要下载中文语言包)
+# Windows: C:\Program Files\Tesseract-OCR\tessdata
+# Linux: /usr/share/tesseract-ocr/4.00/tessdata
+# macOS: /usr/local/share/tessdata
+tesseract.data.path=D:/ocr/tessdata
+tesseract.language=chi_sim+eng
